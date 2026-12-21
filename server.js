@@ -9,15 +9,24 @@ const contentTypes = {
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".jpg": "image/jpeg",
-  ".png": "image/png"
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".xml": "application/xml",
+  ".txt": "text/plain"
 };
 
 http.createServer((request, response) => {
-  const requestPath = decodeURIComponent(request.url.split("?")[0]);
-  const relativePath = requestPath === "/" ? "index.html" : requestPath.replace(/^\/+/, "");
+  let requestPath;
+  try {
+    requestPath = decodeURIComponent(request.url.split("?")[0]);
+  } catch {
+    response.writeHead(400).end();
+    return;
+  }
+  const relativePath = requestPath.replace(/^\/+/, "") + (requestPath.endsWith("/") ? "index.html" : "");
   const filePath = path.resolve(root, relativePath);
 
-  if (!filePath.startsWith(root)) {
+  if (!filePath.startsWith(root + path.sep) || filePath.includes("\0")) {
     response.writeHead(403);
     response.end("Forbidden");
     return;
